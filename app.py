@@ -5,14 +5,39 @@ Run locally:
 """
 import json
 import sqlite3
+import urllib.request
+import zipfile
+from io import BytesIO
 import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from config import DB_PATH, CLEAN_DATA_DIR, REPORTS_DIR, NIGHT_STORE_COST_PER_STORE_NIGHT
+from config import DB_PATH, RAW_DATA_DIR, CLEAN_DATA_DIR, REPORTS_DIR, NIGHT_STORE_COST_PER_STORE_NIGHT
 from src.bonus_analytics import answer_natural_language_question, execute_safe_readonly_sql
+
+DATASET_URL = "https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797833337810-zippto_night_owl_v1.1.zip"
+
+
+def ensure_cloud_data_ready() -> None:
+    """On Streamlit Cloud (where large raw/DB files are gitignored), download & build SQLite DB once."""
+    if DB_PATH.exists() and DB_PATH.stat().st_size > 1_000_000:
+        return
+    with st.spinner("First-time cloud setup: downloading official dataset & building analytical database (~20s)..."):
+        RAW_DATA_DIR.mkdir(parents=True, exist_ok=True)
+        if not (RAW_DATA_DIR / "orders.csv").exists():
+            with urllib.request.urlopen(DATASET_URL, timeout=120) as resp:
+                raw_zip = resp.read()
+            with zipfile.ZipFile(BytesIO(raw_zip)) as zf:
+                for member in zf.namelist():
+                    fname = member.split("/")[-1]
+                    if fname and not member.endswith("/") and not fname.startswith("."):
+                        target = RAW_DATA_DIR / fname
+                        if not target.exists():
+                            target.write_bytes(zf.read(member))
+        from src.data_cleaning import run_cleaning_pipeline
+        run_cleaning_pipeline()
 
 # ---------------------------------------------------------------------------
 # Page Configuration & Styling
@@ -138,6 +163,7 @@ def load_supporting_tables() -> dict:
     }
 
 
+ensure_cloud_data_ready()
 orders_all = load_orders_data()
 sup = load_supporting_tables()
 
