@@ -1,0 +1,33 @@
+{
+  "cohort_summary": [
+    {
+      "cohort": "Day-Only / Non-Night User",
+      "customers": 33032,
+      "avg_pre_launch_orders": 3.399,
+      "avg_pre_launch_gmv": 1960.87,
+      "avg_post_day_orders": 3.437,
+      "avg_post_day_gmv": 1978.02,
+      "avg_post_day_cm": 334.1,
+      "pct_also_ordered_day": 86.62,
+      "avg_post_night_orders": 0.0,
+      "retention_w9_12_to_w13_16_pct": 78.14
+    },
+    {
+      "cohort": "Night User (>=1 night order)",
+      "customers": 8968,
+      "avg_pre_launch_orders": 3.454,
+      "avg_pre_launch_gmv": 1991.08,
+      "avg_post_day_orders": 3.439,
+      "avg_post_day_gmv": 1976.54,
+      "avg_post_day_cm": 333.88,
+      "pct_also_ordered_day": 86.31,
+      "avg_post_night_orders": 3.272,
+      "retention_w9_12_to_w13_16_pct": 94.6
+    }
+  ],
+  "post_day_orders_t_stat": 0.05,
+  "post_day_orders_p_value": 0.960211,
+  "pre_launch_orders_t_stat": 1.513,
+  "pre_launch_orders_p_value": 0.130179,
+  "causal_warning": "Observational cohort comparison only \u2014 NOT causal. Pre-launch baseline orders MUST be compared to check selection bias."
+}

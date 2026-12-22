@@ -1,0 +1,38 @@
+{
+  "best_model": "Holt-Winters (Weekly Seasonal, Pure NumPy)",
+  "validation_split": "42 days train (W9-W14) / 14 days test (W15-W16)",
+  "validation_results": [
+    {
+      "model": "Seasonal Naive (lag 7)",
+      "mae": 19.36,
+      "rmse": 27.33,
+      "mape_pct": 3.91
+    },
+    {
+      "model": "7-Day Moving Average",
+      "mae": 17.54,
+      "rmse": 24.71,
+      "mape_pct": 3.57
+    },
+    {
+      "model": "Ridge (Trend + Day-of-Week Seasonal)",
+      "mae": 23.23,
+      "rmse": 26.59,
+      "mape_pct": 4.54
+    },
+    {
+      "model": "Holt-Winters (Weekly Seasonal, Pure NumPy)",
+      "mae": 16.21,
+      "rmse": 22.38,
+      "mape_pct": 3.29
+    }
+  ],
+  "historical_total_8wk": 29343,
+  "forecast_total_4wk": 14157,
+  "forecast_avg_daily": 505.6,
+  "limitations": [
+    "Only 8 post-launch weeks (56 nights) available \u2014 cannot detect annual or holiday seasonality.",
+    "Assumes current store footprint (16 night-enabled stores) and experiment allocation stay unchanged.",
+    "Free-delivery novelty decay could slightly soften forecast demand relative to historical average."
+  ]
+}

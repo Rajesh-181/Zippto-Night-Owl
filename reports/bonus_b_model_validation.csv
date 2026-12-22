@@ -1,0 +1,5 @@
+model,mae,rmse,mape_pct
+"Holt-Winters (Weekly Seasonal, Pure NumPy)",16.21,22.38,3.29
+7-Day Moving Average,17.54,24.71,3.57
+Ridge (Trend + Day-of-Week Seasonal),23.23,26.59,4.54
+Seasonal Naive (lag 7),19.36,27.33,3.91

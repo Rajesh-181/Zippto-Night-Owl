@@ -1,0 +1,3 @@
+cohort,customers,avg_pre_launch_orders,avg_pre_launch_gmv,avg_post_day_orders,avg_post_day_gmv,avg_post_day_cm,pct_also_ordered_day,avg_post_night_orders,retention_w9_12_to_w13_16_pct
+Day-Only / Non-Night User,33032,3.399,1960.87,3.437,1978.02,334.1,86.62,0.0,78.14
+Night User (>=1 night order),8968,3.454,1991.08,3.439,1976.54,333.88,86.31,3.272,94.6

@@ -1,0 +1,41 @@
+{
+  "randomization": {
+    "total_assigned": 42000,
+    "free_delivery_users": 21098,
+    "control_users": 20902,
+    "share_free_delivery_pct": 50.23,
+    "srm_chi2": 0.9147,
+    "srm_p_value": 0.3389,
+    "srm_status": "PASS (balanced 50/50)",
+    "city_balance_chi2": 2.4062,
+    "city_balance_p_value": 0.4925,
+    "tenure_p_value": 0.0088,
+    "pre_launch_orders_p_value": 0.8257,
+    "pre_launch_gmv_p_value": 0.5337,
+    "pre_launch_orders_ctrl_mean": 3.4141,
+    "pre_launch_orders_treat_mean": 3.4076
+  },
+  "delivery_fee_fidelity": {
+    "control": {
+      "count": 13589,
+      "mean": 25.0,
+      "min": 25.0,
+      "max": 25.0
+    },
+    "free_delivery": {
+      "count": 15754,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    }
+  },
+  "novelty_trend": {
+    "slope_pct_pts_per_week": -4.26,
+    "r_squared": 0.814,
+    "p_value": 0.0022,
+    "week9_lift_pct": 36.57,
+    "week16_lift_pct": -0.03,
+    "first_4wk_avg_lift_pct": 22.56,
+    "last_4wk_avg_lift_pct": 7.53
+  }
+}

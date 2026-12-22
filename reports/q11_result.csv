@@ -1,0 +1,2 @@
+utc_raw_rows,detection_method
+102224,source_system == 'legacy_pos' and ISO-8601 trailing 'Z' suffix

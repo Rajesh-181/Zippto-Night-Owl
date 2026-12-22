@@ -1,0 +1,5 @@
+city,ctrl_users,treat_users,ctrl_rate,treat_rate,lift_pct,p_value
+Bengaluru,7119,7255,0.6646,0.7359,10.74,0.005675
+Gurugram,3798,3729,0.628,0.7654,21.88,0.000146
+Hyderabad,3731,3727,0.6449,0.7124,10.47,0.055766
+Mumbai,6254,6387,0.6503,0.7681,18.12,2.1e-05

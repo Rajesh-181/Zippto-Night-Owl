@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+*.log
+*.tmp.png
+.DS_Store
+Thumbs.db
+
+# Large raw / generated files (exceed or approach GitHub's 100 MB limit).
+# Rebuild cleanly anytime with: python run_pipeline.py
+Datasets/orders.csv
+data/zippto_clean.sqlite
+data/cleaned/orders_delivered_clean.csv
