@@ -332,7 +332,7 @@ FORBIDDEN_SQL_PATTERNS = re.compile(
 
 NL_INTENTS = [
     {
-        "keywords": ["worst", "negative", "losing", "city", "margin"],
+        "keywords": ["worst", "negative", "losing", "margin", "profit", "cm"],
         "title": "Worst City by Night Contribution Margin per Order",
         "sql": """WITH city_sn AS (SELECT city, SUM(night_store_cost) AS night_store_cost FROM store_nights GROUP BY city),
 city_ord AS (
@@ -348,7 +348,7 @@ ORDER BY cm_per_night_order_inr ASC;""",
         "explanation": "Compares all 4 cities' night contribution margin per order including each city's fixed Rs 515,200 night store cost.",
     },
     {
-        "keywords": ["hour", "profitable", "best hour", "worst hour", "time"],
+        "keywords": ["hour", "hourly", "profitable", "best hour", "worst hour"],
         "title": "Most & Least Profitable Hours (Since Launch)",
         "sql": """SELECT order_hour, day_part, COUNT(*) AS orders,
        ROUND(AVG(gmv), 2) AS aov_inr,
@@ -362,7 +362,7 @@ ORDER BY cm_incl_store_alloc_per_order_inr DESC;""",
         "explanation": "Shows hourly unit economics from hour 0 (00:00 IST) through hour 23 (23:59 IST).",
     },
     {
-        "keywords": ["repeat", "loyal", "returning", "twice", "customer"],
+        "keywords": ["repeat", "loyal", "returning", "twice"],
         "title": "Night Repeat Rate (Customers with >=2 Night Orders)",
         "sql": """WITH c AS (
   SELECT customer_id, COUNT(*) AS night_orders

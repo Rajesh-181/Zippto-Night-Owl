@@ -11,7 +11,7 @@ SQL_QUERIES = {
         "question": "How many delivered orders are there after cleaning (all 16 weeks)?",
         "sql": """SELECT COUNT(*) AS delivered_orders
 FROM orders_clean;""",
-        "notes": "Cleaned delivered orders only across all 16 weeks (2026-08-03 to 2026-11-22 IST), after removing 3,702 duplicate rows, 900 deduplicated test orders, 10,005 refund rows, and 8,690 cancelled orders.",
+        "notes": "Cleaned delivered orders only across all 16 weeks (2026-08-03 to 2026-11-22 IST), after removing 3,702 duplicate rows, 900 deduplicated test orders, 10,005 refund rows, and 8,661 cancelled orders.",
     },
     2: {
         "question": "What is the net GMV (GMV minus refunds) by city since launch? Rank the cities.",

@@ -4,6 +4,7 @@
 - reports/experiment_report.pdf (M4: Experiment & novelty effect report)
 """
 import json
+import textwrap
 from pathlib import Path
 from PIL import Image
 import matplotlib
@@ -139,9 +140,15 @@ def generate_cfo_memo(audit, exp_sum, ue_sum, ue_city, exp_wk):
     ax_e.set_xticklabels(wks)
     ax_e.axhline(0, color="#DC2626", linewidth=0.9, linestyle="--")
     for i, y in enumerate(exp_wk["lift_pct"]):
-        ax_e.text(i, y + 2.8, f"{y:+.1f}%", ha="center", fontsize=5.8, fontweight="bold", color="#1E3A8A")
+        label = f"{y:+.2f}%" if abs(y) < 0.1 else f"{y:+.1f}%"
+        if i == 1:
+            ax_e.annotate(label, (i, y), xytext=(5, 7), textcoords="offset points", ha="left", fontsize=5.8, fontweight="bold", color="#1E3A8A")
+        elif i == 2:
+            ax_e.annotate(label, (i, y), xytext=(0, -11), textcoords="offset points", ha="center", fontsize=5.8, fontweight="bold", color="#1E3A8A")
+        else:
+            ax_e.annotate(label, (i, y), xytext=(0, 7), textcoords="offset points", ha="center", fontsize=5.8, fontweight="bold", color="#1E3A8A")
     ax_e.set_xlim(-0.55, len(wks) - 0.45)
-    ax_e.set_ylim(-8, 47)
+    ax_e.set_ylim(-8, 48)
     ax_e.tick_params(labelsize=6.8)
     ax_e.set_title("Night orders/user lift (slope = -4.26 pp/wk, p=0.002)", fontsize=6.8, color="#475569")
     ax_e.spines["top"].set_visible(False)
@@ -195,26 +202,29 @@ def generate_data_quality_pdf(audit, cleaning_log):
     ax.text(5.5, 92.2, f"Raw Rows: {audit['raw_rows']:,}   →   Clean Delivered Orders: {audit['delivered_orders_clean']:,}   |   Zero Silent Deletions", color="#CBD5E1", fontsize=8)
 
     # Reconciliation table
-    t_ax = fig.add_axes([0.04, 0.55, 0.92, 0.32])
+    t_ax = fig.add_axes([0.04, 0.54, 0.92, 0.34])
     t_ax.axis("off")
     cols = ["Step", "Issue", "Rows Affected", "Before → After", "Resolution"]
     rows = []
     for r in cleaning_log.itertuples():
-        short_corr = r.correction_method[:52] + ("..." if len(r.correction_method) > 52 else "")
-        rows.append([str(r.step), r.issue[:34], f"{int(r.affected_rows):,}", f"{int(r.rows_before):,} → {int(r.rows_after):,}", short_corr])
-    tbl = t_ax.table(cellText=rows, colLabels=cols, loc="center", cellLoc="left", colWidths=[0.06, 0.28, 0.12, 0.18, 0.36])
+        wrapped_issue = textwrap.fill(str(r.issue), width=28)
+        wrapped_corr = textwrap.fill(str(r.correction_method), width=42)
+        rows.append([str(r.step), wrapped_issue, f"{int(r.affected_rows):,}", f"{int(r.rows_before):,} → {int(r.rows_after):,}", wrapped_corr])
+    tbl = t_ax.table(cellText=rows, colLabels=cols, loc="center", cellLoc="left", colWidths=[0.06, 0.25, 0.12, 0.18, 0.39])
     tbl.auto_set_font_size(False)
-    tbl.set_fontsize(6.8)
-    tbl.scale(1, 2.0)
+    tbl.set_fontsize(6.3)
+    tbl.scale(1, 2.55)
     for (r, c), cell in tbl.get_celld().items():
         cell.set_edgecolor("#E2E8F0")
         if r == 0:
             cell.set_facecolor("#0F172A")
             cell.get_text().set_color("white")
             cell.get_text().set_fontweight("bold")
+        elif r % 2 == 0:
+            cell.set_facecolor("#F8FAFC")
 
     # City variants chart
-    cv_ax = fig.add_axes([0.20, 0.15, 0.72, 0.34])
+    cv_ax = fig.add_axes([0.20, 0.16, 0.72, 0.33])
     cv = pd.Series(audit["city_variant_counts"]).sort_values()
     labels = [f"'{k}'" if k != k.strip() else k for k in cv.index]
     cv_ax.barh(labels, cv.values, color="#2563EB")
@@ -223,8 +233,17 @@ def generate_data_quality_pdf(audit, cleaning_log):
     cv_ax.spines["top"].set_visible(False)
     cv_ax.spines["right"].set_visible(False)
 
-    ax.text(5, 8.5, f"Key Timezone Catch: Converting {audit['utc_raw_rows']:,} legacy_pos UTC rows to IST reclassified {audit['tz_reclassified_total']:,} delivered orders between night & day.", fontsize=7.8, color="#991B1B", fontweight="bold")
-    ax.text(5, 6.0, "Key Refund Catch: Linking refunds by order_id (not refund timestamp) prevented 2,946 day refunds from being misassigned to night orders.", fontsize=7.8, color="#991B1B", fontweight="bold")
+    ax.add_patch(FancyBboxPatch((3, 3.8), 94, 8.2, boxstyle="round,pad=0.3,rounding_size=0.5", facecolor="#FEF2F2", edgecolor="#DC2626", linewidth=0.9))
+    tz_msg = textwrap.fill(
+        f"Key Timezone Catch: Converting {audit['utc_raw_rows']:,} legacy_pos UTC rows to IST reclassified {audit['tz_reclassified_total']:,} delivered orders between night & day.",
+        width=105,
+    )
+    ref_msg = textwrap.fill(
+        "Key Refund Catch: Linking refunds by order_id (not refund timestamp) prevented 2,946 day refunds from being misassigned to night orders.",
+        width=105,
+    )
+    ax.text(4.8, 9.2, tz_msg, fontsize=7.0, color="#991B1B", fontweight="bold", va="center", linespacing=1.35)
+    ax.text(4.8, 5.8, ref_msg, fontsize=7.0, color="#991B1B", fontweight="bold", va="center", linespacing=1.35)
 
     out_path = REPORTS_DIR / "data_quality_report.pdf"
     save_fig_as_pdf(fig, out_path)
@@ -242,40 +261,61 @@ def generate_experiment_pdf(exp_sum, exp_tests, exp_wk):
     r = exp_sum["randomization"]
     ax.text(5.5, 92.2, f"n = {r['total_assigned']:,} Assigned Users  |  SRM p = {r['srm_p_value']} ({r['srm_status']})  |  Unit: Assigned User (ITT)", color="#CBD5E1", fontsize=7.8)
 
-    t_ax = fig.add_axes([0.04, 0.56, 0.92, 0.30])
+    t_ax = fig.add_axes([0.04, 0.55, 0.92, 0.32])
     t_ax.axis("off")
     cols = ["Metric", "Control", "Treatment", "Lift %", "95% CI", "p-value", "Sig?"]
     rows = []
     for row in exp_tests.itertuples():
         lift_s = f"{row.lift_pct:+.2f}%" if pd.notna(row.lift_pct) else "N/A"
-        rows.append([row.metric[:34], f"{row.control_mean:.4f}", f"{row.treatment_mean:.4f}", lift_s,
+        wrapped_metric = textwrap.fill(str(row.metric), width=32)
+        rows.append([wrapped_metric, f"{row.control_mean:.4f}", f"{row.treatment_mean:.4f}", lift_s,
                      f"[{row.ci_95_low:.3f}, {row.ci_95_high:.3f}]", f"{row.p_value:.4f}", row.statistically_significant_5pct])
     tbl = t_ax.table(cellText=rows, colLabels=cols, loc="center", cellLoc="center",
-                     colWidths=[0.31, 0.11, 0.11, 0.09, 0.19, 0.10, 0.09])
+                     colWidths=[0.33, 0.105, 0.105, 0.09, 0.185, 0.10, 0.085])
     tbl.auto_set_font_size(False)
-    tbl.set_fontsize(6.6)
-    tbl.scale(1, 1.55)
+    tbl.set_fontsize(6.3)
+    tbl.scale(1, 1.95)
     for (rr, cc), cell in tbl.get_celld().items():
         cell.set_edgecolor("#E2E8F0")
         if rr == 0:
             cell.set_facecolor("#0F172A")
             cell.get_text().set_color("white")
             cell.get_text().set_fontweight("bold")
+        elif rr % 2 == 0:
+            cell.set_facecolor("#F8FAFC")
 
-    ax_w = fig.add_axes([0.10, 0.22, 0.80, 0.28])
+    ax_w = fig.add_axes([0.10, 0.22, 0.80, 0.27])
     wks = [f"W{w}" for w in exp_wk["week_num"]]
-    ax_w.plot(wks, exp_wk["lift_pct"], marker="o", linewidth=2.5, color="#2563EB", markersize=7)
+    ax_w.plot(range(len(wks)), exp_wk["lift_pct"], marker="o", linewidth=2.5, color="#2563EB", markersize=7)
+    ax_w.set_xticks(range(len(wks)))
+    ax_w.set_xticklabels(wks)
     ax_w.axhline(0, color="#DC2626", linestyle="--", linewidth=1)
-    for x, y in zip(wks, exp_wk["lift_pct"]):
-        ax_w.text(x, y + 2.0, f"{y:+.1f}%", ha="center", fontsize=8, fontweight="bold")
+    for i, y in enumerate(exp_wk["lift_pct"]):
+        label = f"{y:+.2f}%" if abs(y) < 0.1 else f"{y:+.1f}%"
+        if i == 1:
+            ax_w.annotate(label, (i, y), xytext=(8, 7), textcoords="offset points", ha="left", fontsize=7.6, fontweight="bold", color="#1E3A8A")
+        elif i == 2:
+            ax_w.annotate(label, (i, y), xytext=(0, -14), textcoords="offset points", ha="center", fontsize=7.6, fontweight="bold", color="#1E3A8A")
+        else:
+            ax_w.annotate(label, (i, y), xytext=(0, 9), textcoords="offset points", ha="center", fontsize=7.6, fontweight="bold", color="#1E3A8A")
+    ax_w.set_xlim(-0.5, len(wks) - 0.5)
     ax_w.set_title("Weekly Lift Decay: Novelty Effect Completely Vanished by Week 16", fontsize=10, fontweight="bold")
     ax_w.set_ylabel("Night Orders / User Lift (%)")
-    ax_w.set_ylim(-8, 45)
+    ax_w.set_ylim(-9, 46)
     ax_w.spines["top"].set_visible(False)
     ax_w.spines["right"].set_visible(False)
 
-    ax.text(5, 11.5, "Conclusion: Free delivery created a statistically significant but temporary (+14.85% overall; -0.03% by W16) order lift", fontsize=8.2, fontweight="bold", color="#0F172A")
-    ax.text(5, 8.8, "while destroying -30.96% of variable contribution margin per assigned user (Rs 27.82 vs Rs 40.30). Recommendation: END PROMO.", fontsize=8.2, color="#991B1B", fontweight="bold")
+    ax.add_patch(FancyBboxPatch((3, 5.2), 94, 8.6, boxstyle="round,pad=0.3,rounding_size=0.5", facecolor="#FEF2F2", edgecolor="#DC2626", linewidth=0.9))
+    conc_1 = textwrap.fill(
+        "Conclusion: Free delivery created a statistically significant but temporary (+14.85% overall; -0.03% by W16) order lift",
+        width=98,
+    )
+    conc_2 = textwrap.fill(
+        "while destroying -30.96% of variable contribution margin per assigned user (Rs 27.82 vs Rs 40.30). Recommendation: END PROMO.",
+        width=98,
+    )
+    ax.text(4.8, 11.1, conc_1, fontsize=7.2, fontweight="bold", color="#0F172A", va="center", linespacing=1.3)
+    ax.text(4.8, 7.6, conc_2, fontsize=7.2, color="#991B1B", fontweight="bold", va="center", linespacing=1.3)
 
     out_path = REPORTS_DIR / "experiment_report.pdf"
     save_fig_as_pdf(fig, out_path)

@@ -1,6 +1,6 @@
 q_num,question,answer,sql_query,notes,python_verified
 1,How many delivered orders are there after cleaning (all 16 weeks)?,"316,981 delivered orders","SELECT COUNT(*) AS delivered_orders
-FROM orders_clean;","Cleaned delivered orders only across all 16 weeks (2026-08-03 to 2026-11-22 IST), after removing 3,702 duplicate rows, 900 deduplicated test orders, 10,005 refund rows, and 8,690 cancelled orders.",PASS
+FROM orders_clean;","Cleaned delivered orders only across all 16 weeks (2026-08-03 to 2026-11-22 IST), after removing 3,702 duplicate rows, 900 deduplicated test orders, 10,005 refund rows, and 8,661 cancelled orders.",PASS
 2,What is the net GMV (GMV minus refunds) by city since launch? Rank the cities.,"#1 Bengaluru: Rs 32,123,771.74; #2 Mumbai: Rs 29,164,027.49; #3 Gurugram: Rs 17,017,372.66; #4 Hyderabad: Rs 16,815,852.52","SELECT
     ROW_NUMBER() OVER (ORDER BY SUM(gmv - refund_amount) DESC) AS rank_num,
     city,

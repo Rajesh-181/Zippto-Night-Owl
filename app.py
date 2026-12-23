@@ -700,7 +700,11 @@ elif page == "9. Bonus: Forecast & Daytime":
         c1, c2, c3 = st.columns(3)
         c1.markdown(kpi_html("Historical 8 Weeks", f"{bs['historical_total_8wk']:,}", "W9–W16 night orders"), unsafe_allow_html=True)
         c2.markdown(kpi_html("Forecast Next 4 Weeks", f"{bs['forecast_total_4wk']:,}", f"~{bs['forecast_avg_daily']}/night avg", "pos"), unsafe_allow_html=True)
-        c3.markdown(kpi_html("Holdout MAPE", f"{bs['validation_results'][0]['mape_pct']:.2f}%", f"RMSE: {bs['validation_results'][0]['rmse']:.2f}"), unsafe_allow_html=True)
+        best_val = next(
+            (r for r in bs["validation_results"] if r["model"] == bs["best_model"]),
+            min(bs["validation_results"], key=lambda r: r["rmse"]),
+        )
+        c3.markdown(kpi_html("Holdout MAPE", f"{best_val['mape_pct']:.2f}%", f"RMSE: {best_val['rmse']:.2f} ({best_val['model'].split(' (')[0]})"), unsafe_allow_html=True)
 
         fc = sup["bonus_b_daily"]
         hist = fc[fc["type"] == "Historical"]
