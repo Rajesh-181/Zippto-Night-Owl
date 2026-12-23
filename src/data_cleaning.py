@@ -147,6 +147,7 @@ def run_cleaning_pipeline() -> dict:
     n_test_raw = int((orders_raw["is_test"] | (orders_raw["customer_id"] == "C_TEST_QA")).sum())
     del orders_raw
     test_by_status = orders_dedup.loc[is_test_mask, "status"].value_counts().to_dict()
+    n_after_dedup = len(orders_dedup)
     orders_no_test = orders_dedup.loc[~is_test_mask].copy()
     del orders_dedup
     gc.collect()
@@ -159,7 +160,7 @@ def run_cleaning_pipeline() -> dict:
         "original_values": f"{n_test_raw} raw test rows ({n_test_removed} unique after dedup: {test_by_status})",
         "correction_method": "Exclude all test orders from production analytics",
         "reason": "QA traffic distorts order counts, AOV, and customer metrics",
-        "rows_before": len(orders_dedup),
+        "rows_before": n_after_dedup,
         "rows_after": len(orders_no_test),
     })
 
@@ -193,6 +194,7 @@ def run_cleaning_pipeline() -> dict:
     # 6. Exclude CANCELLED orders for delivered-order metrics
     cancelled_mask = orders_no_test["status"] == "CANCELLED"
     n_cancelled = int(cancelled_mask.sum())
+    n_after_no_test = len(orders_no_test)
     delivered_df = orders_no_test.loc[orders_no_test["status"] == "DELIVERED"].copy()
     del orders_no_test
     gc.collect()
@@ -205,7 +207,7 @@ def run_cleaning_pipeline() -> dict:
         "original_values": f"{n_cancelled} cancelled orders",
         "correction_method": "Filter to status == 'DELIVERED' for all official KPIs and unit economics",
         "reason": "Official definition in questions.md specifies delivered orders only",
-        "rows_before": len(orders_no_test) - n_refund_rows,
+        "rows_before": n_after_no_test - n_refund_rows,
         "rows_after": len(delivered_df),
     })
 
@@ -423,7 +425,7 @@ def run_cleaning_pipeline() -> dict:
         "exact_duplicate_rows": n_exact_dups,
         "duplicate_order_id_rows_removed": n_dup_removed,
         "duplicate_by_status": dup_by_status,
-        "rows_after_dedup": len(orders_dedup),
+        "rows_after_dedup": n_after_dedup,
         "test_rows_raw": n_test_raw,
         "test_rows_removed_after_dedup": n_test_removed,
         "test_by_status": test_by_status,
