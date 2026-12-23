@@ -3,6 +3,7 @@
 Run locally:
     streamlit run app.py
 """
+import gc
 import json
 import sqlite3
 import urllib.request
@@ -33,10 +34,21 @@ REQUIRED_SQLITE_TABLES = {
 }
 
 
-def _is_db_complete() -> bool:
-    """Verify zippto_clean.sqlite exists and contains all required analytical tables."""
-    if not DB_PATH.exists() or DB_PATH.stat().st_size <= 1_000_000:
-        return False
+SMALL_TABLE_CSVS = {
+    "store_nights": CLEAN_DATA_DIR / "store_nights_grid.csv",
+    "refunds_clean": CLEAN_DATA_DIR / "refunds_clean.csv",
+    "cleaning_log": CLEAN_DATA_DIR / "cleaning_log.csv",
+    "customers": RAW_DATA_DIR / "customers.csv",
+    "stores": RAW_DATA_DIR / "stores.csv",
+    "riders": RAW_DATA_DIR / "riders.csv",
+    "experiment_assignment": RAW_DATA_DIR / "experiment_assignment.csv",
+    "cost_rider_by_hour": RAW_DATA_DIR / "cost_rider_by_hour.csv",
+}
+
+
+def _existing_tables() -> set[str]:
+    if not DB_PATH.exists() or DB_PATH.stat().st_size == 0:
+        return set()
     try:
         conn = sqlite3.connect(DB_PATH)
         tables = {
@@ -46,29 +58,58 @@ def _is_db_complete() -> bool:
             ).fetchall()
         }
         conn.close()
-        return REQUIRED_SQLITE_TABLES.issubset(tables)
+        return tables
+    except Exception:
+        return set()
+
+
+def _repair_missing_small_tables(existing: set[str]) -> bool:
+    """Fast, low-memory repair: load any missing small dimension/grid tables from committed CSVs."""
+    missing = [t for t in SMALL_TABLE_CSVS if t not in existing]
+    if not missing:
+        return True
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        for tbl in missing:
+            csv_path = SMALL_TABLE_CSVS[tbl]
+            if not csv_path.exists():
+                conn.close()
+                return False
+            pd.read_csv(csv_path).to_sql(tbl, conn, index=False, if_exists="replace")
+        if "store_nights" in missing:
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_sn_city ON store_nights(city)")
+        conn.commit()
+        conn.close()
+        return True
     except Exception:
         return False
 
 
-def ensure_cloud_data_ready() -> None:
-    """On Streamlit Cloud (where large raw/DB files are gitignored), download & build SQLite DB once."""
-    if _is_db_complete():
-        return
-    with st.spinner("First-time cloud setup: downloading official dataset & building analytical database (~20s)..."):
-        RAW_DATA_DIR.mkdir(parents=True, exist_ok=True)
-        if not (RAW_DATA_DIR / "orders.csv").exists():
-            with urllib.request.urlopen(DATASET_URL, timeout=120) as resp:
-                raw_zip = resp.read()
-            with zipfile.ZipFile(BytesIO(raw_zip)) as zf:
-                for member in zf.namelist():
-                    fname = member.split("/")[-1]
-                    if fname and not member.endswith("/") and not fname.startswith("."):
-                        target = RAW_DATA_DIR / fname
-                        if not target.exists():
-                            target.write_bytes(zf.read(member))
-        from src.data_cleaning import run_cleaning_pipeline
-        run_cleaning_pipeline()
+@st.cache_resource(show_spinner="Preparing analytical database...")
+def ensure_cloud_data_ready() -> bool:
+    """On Streamlit Cloud (where large raw/DB files are gitignored), ensure all SQLite tables exist with low RAM."""
+    existing = _existing_tables()
+    if "orders_clean" in existing:
+        if REQUIRED_SQLITE_TABLES.issubset(existing):
+            return True
+        if _repair_missing_small_tables(existing):
+            return True
+
+    RAW_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if not (RAW_DATA_DIR / "orders.csv").exists():
+        with urllib.request.urlopen(DATASET_URL, timeout=120) as resp:
+            raw_zip = resp.read()
+        with zipfile.ZipFile(BytesIO(raw_zip)) as zf:
+            for member in zf.namelist():
+                fname = member.split("/")[-1]
+                if fname and not member.endswith("/") and not fname.startswith("."):
+                    target = RAW_DATA_DIR / fname
+                    if not target.exists():
+                        target.write_bytes(zf.read(member))
+    from src.data_cleaning import run_cleaning_pipeline
+    run_cleaning_pipeline()
+    gc.collect()
+    return True
 
 # ---------------------------------------------------------------------------
 # Page Configuration & Styling
@@ -156,6 +197,12 @@ def load_orders_data() -> pd.DataFrame:
     )
     df = pd.read_sql_query(f"SELECT {cols} FROM orders_clean", conn)
     conn.close()
+    for col in ("city", "hour_band", "day_part", "experiment_group", "store_id"):
+        if col in df.columns:
+            df[col] = df[col].astype("category")
+    for col in ("order_hour", "is_night", "since_launch", "week_num", "is_weekend", "is_refunded", "is_on_time"):
+        if col in df.columns:
+            df[col] = df[col].astype("int16")
     return df
 
 

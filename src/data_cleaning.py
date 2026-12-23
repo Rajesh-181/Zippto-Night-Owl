@@ -9,6 +9,7 @@ Builds:
 - data/cleaned/cleaning_log.csv (step-by-step cleaning audit table)
 - data/zippto_clean.sqlite (relational analytical database for SQL queries & dashboard)
 """
+import gc
 import json
 import sqlite3
 import numpy as np
@@ -125,6 +126,8 @@ def run_cleaning_pipeline() -> dict:
     n_dup_removed = int(is_dup_oid.sum())
     dup_by_status = orders_sorted.loc[is_dup_oid, "status"].value_counts().to_dict()
     orders_dedup = orders_sorted.loc[~is_dup_oid].drop(columns=["_source_rank"]).copy()
+    del orders_sorted
+    gc.collect()
 
     cleaning_log.append({
         "step": 3,
@@ -142,8 +145,11 @@ def run_cleaning_pipeline() -> dict:
     is_test_mask = orders_dedup["is_test"] | (orders_dedup["customer_id"] == "C_TEST_QA")
     n_test_removed = int(is_test_mask.sum())
     n_test_raw = int((orders_raw["is_test"] | (orders_raw["customer_id"] == "C_TEST_QA")).sum())
+    del orders_raw
     test_by_status = orders_dedup.loc[is_test_mask, "status"].value_counts().to_dict()
     orders_no_test = orders_dedup.loc[~is_test_mask].copy()
+    del orders_dedup
+    gc.collect()
 
     cleaning_log.append({
         "step": 4,
@@ -188,6 +194,8 @@ def run_cleaning_pipeline() -> dict:
     cancelled_mask = orders_no_test["status"] == "CANCELLED"
     n_cancelled = int(cancelled_mask.sum())
     delivered_df = orders_no_test.loc[orders_no_test["status"] == "DELIVERED"].copy()
+    del orders_no_test
+    gc.collect()
 
     cleaning_log.append({
         "step": 6,
@@ -381,7 +389,7 @@ def run_cleaning_pipeline() -> dict:
     if tmp_db_path.exists():
         tmp_db_path.unlink()
     conn = sqlite3.connect(tmp_db_path)
-    orders_clean_out.to_sql("orders_clean", conn, index=False, if_exists="replace")
+    orders_clean_out.to_sql("orders_clean", conn, index=False, if_exists="replace", chunksize=50000)
     store_nights_grid.to_sql("store_nights", conn, index=False, if_exists="replace")
     refunds_out.to_sql("refunds_clean", conn, index=False, if_exists="replace")
     customers.to_sql("customers", conn, index=False, if_exists="replace")
