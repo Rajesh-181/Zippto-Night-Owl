@@ -20,9 +20,40 @@ from src.bonus_analytics import answer_natural_language_question, execute_safe_r
 DATASET_URL = "https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797833337810-zippto_night_owl_v1.1.zip"
 
 
+REQUIRED_SQLITE_TABLES = {
+    "orders_clean",
+    "store_nights",
+    "refunds_clean",
+    "customers",
+    "stores",
+    "riders",
+    "experiment_assignment",
+    "cost_rider_by_hour",
+    "cleaning_log",
+}
+
+
+def _is_db_complete() -> bool:
+    """Verify zippto_clean.sqlite exists and contains all required analytical tables."""
+    if not DB_PATH.exists() or DB_PATH.stat().st_size <= 1_000_000:
+        return False
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        tables = {
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+        conn.close()
+        return REQUIRED_SQLITE_TABLES.issubset(tables)
+    except Exception:
+        return False
+
+
 def ensure_cloud_data_ready() -> None:
     """On Streamlit Cloud (where large raw/DB files are gitignored), download & build SQLite DB once."""
-    if DB_PATH.exists() and DB_PATH.stat().st_size > 1_000_000:
+    if _is_db_complete():
         return
     with st.spinner("First-time cloud setup: downloading official dataset & building analytical database (~20s)..."):
         RAW_DATA_DIR.mkdir(parents=True, exist_ok=True)

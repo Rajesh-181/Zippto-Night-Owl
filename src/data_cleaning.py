@@ -376,10 +376,11 @@ def run_cleaning_pipeline() -> dict:
     cleaning_log_df = pd.DataFrame(cleaning_log)
     cleaning_log_df.to_csv(CLEAN_DATA_DIR / "cleaning_log.csv", index=False)
 
-    # Build SQLite database
-    if DB_PATH.exists():
-        DB_PATH.unlink()
-    conn = sqlite3.connect(DB_PATH)
+    # Build SQLite database atomically via a temp file so reruns never see a partial DB
+    tmp_db_path = DB_PATH.with_suffix(".sqlite.tmp")
+    if tmp_db_path.exists():
+        tmp_db_path.unlink()
+    conn = sqlite3.connect(tmp_db_path)
     orders_clean_out.to_sql("orders_clean", conn, index=False, if_exists="replace")
     store_nights_grid.to_sql("store_nights", conn, index=False, if_exists="replace")
     refunds_out.to_sql("refunds_clean", conn, index=False, if_exists="replace")
@@ -399,6 +400,7 @@ def run_cleaning_pipeline() -> dict:
     conn.execute("CREATE INDEX idx_sn_city ON store_nights(city)")
     conn.commit()
     conn.close()
+    tmp_db_path.replace(DB_PATH)
 
     # Check pre-launch night orders
     n_pre_launch_night = int(((orders_clean_out["is_night"] == 1) & (orders_clean_out["since_launch"] == 0)).sum())

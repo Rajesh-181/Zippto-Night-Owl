@@ -442,7 +442,8 @@ def execute_safe_readonly_sql(sql: str) -> tuple[pd.DataFrame | None, str | None
         return None, "Blocked: Multiple SQL statements are not allowed."
 
     try:
-        conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+        ro_uri = f"{DB_PATH.resolve().as_uri()}?mode=ro"
+        conn = sqlite3.connect(ro_uri, uri=True)
         df = pd.read_sql_query(cleaned, conn)
         conn.close()
         return df, None
